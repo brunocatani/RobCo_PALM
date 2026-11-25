@@ -1,11 +1,13 @@
 # Changelog
 
-## 2.1.0
+## Unreleased
+
+Update RobCo PALM and RPS UI Framework together.
 
 ### Requirements
 
-- Mods Config FO4 VR is needed for PALM's settings page. Without it PALM runs, and
-  its settings are edited in `PALM.toml`.
+- Mods Config FO4 VR 1.1 or newer. It is the only place for PALM's settings: without it
+  the wheel opens and has no Config.
 
 ### Added
 
@@ -16,17 +18,11 @@
 - Where the wheel opens: its distance, height and side from the opening hand, and
   its size. It turns to face the headset wherever it opens, unless you turn that off.
 - Config can be hidden from the ring, which frees a place for another section.
-- An RPS UI page edits RPS UI Framework's theme, sharpness, haptic strength and grip
-  to move.
 - A log level for `RobCoPALM.log`.
 
 ### Changed
 
-- **Config** opens RobCo PALM's page in Mods Config FO4 VR. RPS UI settings
-  (legacy), in the page's Help section, still opens RPS UI's menu with the Wheel
-  items and Wheel settings pages, the Spawner and the Console.
-- Controls and pointer aim are edited only in Mods Config FO4 VR; RPS UI's Wheel
-  settings page keeps the wheel's sections.
+- **Config** opens RobCo PALM's page in Mods Config FO4 VR.
 - `OpenMenu` in `PALM.toml` is a binding table, such as
   `{ hand = "right", type = "release", button = "thumbstick" }`; a one-line binding
   becomes that table at the first start.
@@ -34,6 +30,11 @@
   its Developer actions only at startup, as ROCK does, shows them after a restart.
 - New pointer aim defaults: pitch 25° on both hands, yaw 15° left and -18° right.
   A `PALM.toml` that has its own angles keeps them.
+
+### Removed
+
+- PALM's Wheel items and Wheel settings pages in RPS UI's menu, which RPS UI Framework no
+  longer has. Its Spawner and Console are the mods VR Mod Explorer and VR Advanced Console.
 
 ## 2.0.2
 

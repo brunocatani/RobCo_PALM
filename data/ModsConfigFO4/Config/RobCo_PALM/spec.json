@@ -7,8 +7,7 @@
   "specVersion": 1,
   "f4sePluginRequirements": ["RobCoPALM"],
   "files": {
-    "palm": { "format": "toml", "root": "myGames", "path": "Mods_Config/RobCo_PALM/PALM.toml" },
-    "rpsui": { "format": "toml", "root": "myGames", "path": "Mods_Config/RPS_UI_Framework/RPS_UI.toml" }
+    "palm": { "format": "toml", "root": "myGames", "path": "Mods_Config/RobCo_PALM/PALM.toml" }
   },
   "defaultFile": "palm",
   "applies": "save",
@@ -44,14 +43,6 @@
           "help": "Opens PALM's page in your browser. Take off the headset to read it on your monitor.",
           "buttonText": "Open",
           "action": { "type": "OpenURL", "url": "https://github.com/brunocatani/RobCo_PALM" }
-        },
-        {
-          "type": "button",
-          "text": "RPS UI settings (legacy)",
-          "help": "Kept for compatibility: opens RPS UI's settings menu in front of you, with PALM's earlier Wheel items and Wheel settings pages, the Spawner and the Console. This menu minimizes, and comes back when that one closes.",
-          "buttonText": "Open",
-          "icon": "gear",
-          "action": { "type": "CallNativeFunction", "function": "openSettings" }
         },
         { "type": "spacer" },
         {
@@ -357,61 +348,6 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "rpsUi",
-      "pageDisplayName": "RPS UI",
-      "help": "RPS UI Framework's settings, which every RPS mod's panels share: the wheel, ROCK's pages and RPS UI's own menu.",
-      "defaultFile": "rpsui",
-      "content": [
-        {
-          "type": "text",
-          "text": "These are RPS UI Framework's settings, kept in its RPS_UI.toml. They apply to every RPS mod's panels about a second after you save."
-        },
-        {
-          "id": "rpsUiTheme",
-          "type": "dropdown",
-          "valueType": "string",
-          "text": "Theme",
-          "help": "The theme every panel draws with: a file of RPS UI's Themes folder. Type a new name to start a theme as a copy of Pip-Boy.",
-          "default": "Pip-Boy",
-          "valueOptions": { "listFromClientCallback": true, "allowTyped": true, "maxLength": 64 },
-          "storage": { "path": ["Display", "Theme"] }
-        },
-        {
-          "id": "rpsUiSharpness",
-          "type": "slider",
-          "valueType": "float",
-          "text": "Sharpness",
-          "help": "Texture pixels for each unit of a panel's layout. Higher is sharper text and uses more video memory.",
-          "default": 1.5,
-          "valueOptions": { "min": 1.0, "max": 3.0, "step": 0.25 },
-          "display": { "decimals": 2 },
-          "storage": { "path": ["Display", "Sharpness"] }
-        },
-        {
-          "id": "rpsUiHapticStrength",
-          "type": "slider",
-          "valueType": "float",
-          "text": "Haptic strength",
-          "help": "How strongly the controller ticks when you press something on a panel. 0 turns it off.",
-          "default": 0.6,
-          "valueOptions": { "min": 0.0, "max": 1.0, "step": 0.1 },
-          "display": { "decimals": 1 },
-          "storage": { "path": ["Controls", "HapticStrength"] }
-        },
-        {
-          "id": "rpsUiGripMoveSeconds",
-          "type": "slider",
-          "valueType": "float",
-          "text": "Grip to move",
-          "help": "Seconds to hold grip on a panel before it follows your hand; release to place it. A shorter grip press is Back.",
-          "default": 0.45,
-          "valueOptions": { "min": 0.2, "max": 1.5, "step": 0.05 },
-          "display": { "decimals": 2, "unit": "s" },
-          "storage": { "path": ["Controls", "GripMoveSeconds"] }
         }
       ]
     }

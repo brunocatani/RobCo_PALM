@@ -6,7 +6,6 @@
 #include "WheelConfig.h"
 #include "Inventory.h"
 #include <ModsConfigFO4Api.h>
-#include <ShlObj.h>
 
 namespace wheel::mods_config_client {
 namespace {
@@ -39,7 +38,6 @@ void onSaved(const Saved&) {
  * PALM.toml, or the Discard, which ends it.
  */
 void onChanged(const ::mods_config::api::Change& change) {
- // Only PALM.toml has a [Wheel] table among the spec's files.
  if(change.path.size()!=2 || change.path[0]!="Wheel")return;
  if(change.path[1]=="FaceHeadset") {
   const auto* face=std::get_if<bool>(&change.value);
@@ -50,40 +48,11 @@ void onChanged(const ::mods_config::api::Change& change) {
 }
 
 /**
- * The themes RPS UI Framework can draw with, for the RPS UI page's Theme: the files of its Themes folder, by name.
- */
-std::vector<::mods_config::api::Option> rpsUiThemes() {
- std::vector<::mods_config::api::Option> themes;
- PWSTR documents{};
- if(FAILED(SHGetKnownFolderPath(FOLDERID_Documents,0,nullptr,&documents)))return themes;
- const auto folder=std::filesystem::path(documents)/"My Games"/"Fallout4VR"/"Mods_Config"/"RPS_UI_Framework"/"Themes";
- CoTaskMemFree(documents);
- std::error_code error;
- for(const auto& entry:std::filesystem::directory_iterator(folder,error))
-  if(entry.is_regular_file(error) && entry.path().extension()==".toml") {
-   const auto name=entry.path().stem().string();themes.push_back({.value=name,.text=name});
-  }
- std::ranges::sort(themes,{},&::mods_config::api::Option::text);
- return themes;
-}
-
-/**
  * The front page's Open the wheel: minimizes the menu, which gives RPS UI the controllers back, and asks the runtime
  * to open the wheel; the runtime shows the menu again once the wheel closes.
  */
 FunctionResult openWheel(const Params&) {
  if(!requestWheelOpen())return {false,"The wheel opens only in a loaded game."};
- ModsConfigFO4Client::get().minimizeMenu();
- return {true,{}};
-}
-
-/**
- * The front page's RPS UI settings (legacy): minimizes the menu and asks the runtime to open RPS UI's settings menu in
- * front of the headset, with PALM's Wheel items and Wheel settings, once RPS UI has input back; the runtime shows the
- * menu again once that menu closes, or at once when it does not open.
- */
-FunctionResult openSettings(const Params&) {
- if(!requestSettingsMenuOpen())return {false,"PALM's pages open only in a loaded game."};
  ModsConfigFO4Client::get().minimizeMenu();
  return {true,{}};
 }
@@ -131,25 +100,25 @@ void onModsConfigMessage(F4SE::MessagingInterface::Message*) {}
 }
 
 /**
- * Connects PALM's client, from F4SE's kPostLoad on. Mods Config FO4 VR is a requirement of PALM's settings page:
- * without it PALM runs, and its settings are edited only in PALM.toml.
+ * Connects PALM's client, from F4SE's kPostLoad on. PALM requires Mods Config FO4 VR's API 2, which has the pages PALM
+ * fills. Without it the wheel still opens, without its Config.
  */
 void connect() noexcept {
  try {
   auto& client=ModsConfigFO4Client::get();
   client.addState("modVersion",[]{return std::optional<Value>(std::string(PALM_VERSION));});
   client.addFunction("openWheel",&openWheel);
-  client.addFunction("openSettings",&openSettings);
   client.addPageContent("wheel",&wheelSectionsPage);
   for(const char* page:kItemsPages)
    if(const auto category=wheelItemsPageCategory(page))client.addPageContent(page,[category=*category]{return wheelItemsPage(category);});
   client.subscribeToSaves(&onSaved);
   client.subscribeToChanges(&onChanged);
-  client.addOptions("rpsUiTheme",&rpsUiThemes);
   if(const auto* messaging=F4SE::GetMessagingInterface())
    (void)messaging->RegisterListener(&onModsConfigMessage,::mods_config::api::MODS_CONFIG_FO4_F4SE_NAME);
-  if(const int error=client.connect(kModName);error!=0)
-   spdlog::warn("Mods Config FO4 VR not connected ({}): PALM's settings are edited only in PALM.toml",error);
+  const int error=client.connect(kModName,2);
+  setConfigAvailable(error==0);
+  if(error!=0)
+   spdlog::error("Mods Config FO4 VR 1.1 or newer is required and did not connect ({}): the wheel has no Config and its settings cannot be changed",error);
   else spdlog::info("Connected to Mods Config FO4 VR (API {})",client.apiVersion());
  }catch(...){spdlog::error("Connecting to Mods Config FO4 VR failed");}
 }

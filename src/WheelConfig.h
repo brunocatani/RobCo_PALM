@@ -27,6 +27,6 @@ WheelPageContent wheelItemsContent(Category category);
 std::optional<bool> wheelItemChosen(std::string_view stateName);
 void chooseWheelItem(std::string_view stateName,bool chosen);
 void refreshWheelSections(Model& model);
-void drawWheelConfig();
-void drawWheelSettings();
+// Whether Mods Config FO4 VR is there to open; the ring hides Config without it.
+void setConfigAvailable(bool available);
 }

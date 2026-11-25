@@ -15,7 +15,7 @@ RobCo P.A.L.M. is a customisable wheel menu for Fallout 4 VR, with quick access 
 
 ## Requirements
 
-Fallout 4 VR, F4SEVR, RPS UI Framework, and Mods Config FO4 VR for PALM's settings page. Without Mods Config PALM runs, and its settings are edited in `PALM.toml`.
+Fallout 4 VR, F4SEVR, RPS UI Framework, and [Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config) 1.1 or newer, where all of PALM's settings are.
 
 ROCK 1.0.4 or newer adds physical item handling; hand gestures also need FRIK 0.79.1 or newer with FRIK API 2.3.
 
@@ -35,14 +35,13 @@ ROCK's trigger-equip and bipod clicks, and an object placement on the same hand,
 
 - **Wheel:** what the ring shows, in up to ten places: the five item categories, Gestures (two places, with ROCK and FRIK), sections other mods add, and Config itself. Under it, each category that is on has a page of its items: choose up to eight from what you carry. Changes show on the wheel as you make them; **Open the wheel** sets the menu aside to see them. Each save keeps its own wheel.
 - **Controls:** the input mode, Custom's binding and way of selecting, where the wheel opens (distance, height, side and size, and whether it turns to face you, shown on the wheel as you change them), and each hand's pointer aim.
-- **RPS UI:** RPS UI Framework's theme, sharpness, haptic strength and grip-to-move time, which every RPS mod's panels share.
 - On the front page, a **Developer** section with the log level and the Developer switch, which adds the Developer section to the wheel. Actions a mod adds only at startup, as ROCK's, appear after a restart.
 
-The controls, wheel placement, pointer aim, log level and Developer switch apply when you save, and are kept in `Documents\My Games\Fallout4VR\Mods_Config\RobCo_PALM\PALM.toml`, where each option has its help above it; manual edits are read at startup. The RPS UI page saves to RPS UI Framework's `RPS_UI.toml`. With Config hidden from the ring, open PALM's page from Mods Config.
+The controls, wheel placement, pointer aim, log level and Developer switch apply when you save, and are kept in `Documents\My Games\Fallout4VR\Mods_Config\RobCo_PALM\PALM.toml`, where each option has its help above it; manual edits are read at startup. With Config hidden from the ring, open PALM's page from Mods Config.
 
 New configurations use `[Controls] InputMode = 1`. Presets do not use `Mode` or `OpenMenu` as their binding; those keys store Custom's settings. `OpenMenu` is a binding table in F4VR-CommonFramework's form, such as `{ hand = "right", type = "release", button = "thumbstick" }`; a one-line binding an earlier PALM wrote becomes that table at the first start. The first start after an update carries your `PALM.ini` settings into `PALM.toml` and deletes the INI; an INI from before input modes keeps its binding through the matching preset or Custom.
 
-**RPS UI settings (legacy)**, in the front page's Help section, opens RPS UI Framework's menu: PALM's earlier Wheel items page and its Wheel settings page, which keeps only the wheel's sections, with the Spawner and the Console. Without Mods Config FO4 VR, Config opens that menu instead, and PALM's other settings are edited in `PALM.toml`. The other RPS mods' settings are on each mod's page in Mods Config FO4 VR; ROCK adds a ROCK tab to RPS UI's menu with its setup wizard. The Console's shortcut buttons are in `Documents\My Games\Fallout4VR\Mods_Config\RPS_UI_Framework\ConsoleCommands.ini`; shortcuts you wrote in PALM's folder are copied there the first time.
+The theme PALM draws with, its sharpness and its haptics are on RPS UI Framework's own page in Mods Config FO4 VR. The Spawner and the Console are now the mods VR Mod Explorer and VR Advanced Console, opened from Mods Config FO4 VR's Quick Launch section.
 
 ## Installing
 
@@ -67,7 +66,7 @@ cmake --build build-fast --config Release --target build_tests
 ctest --test-dir build-fast -C Release --output-on-failure
 ```
 
-The preset deploys the DLL and PDB to `F4SE/Plugins`, and `data/` (PALM's Mods Config page and banner) to the root of the mod folder set by `COPY_PLUGIN_BASE_PATH` in your `CMakeUserPresets.json`. `PALMPreview.exe` previews the wheel and PALM's pages on the desktop; `PALMCapture.exe` renders screenshots without opening a window. RPS UI Framework's `RPSUISettingsPreview.exe` previews the settings menu. Desktop previews do not validate VR input or stereo presentation.
+The preset deploys the DLL and PDB to `F4SE/Plugins`, and `data/` (PALM's Mods Config page and banner) to the root of the mod folder set by `COPY_PLUGIN_BASE_PATH` in your `CMakeUserPresets.json`. `PALMPreview.exe` previews the wheel on the desktop; `PALMCapture.exe` renders screenshots without opening a window. Desktop previews do not validate VR input or stereo presentation.
 
 ## Source code and documentation
 

@@ -16,7 +16,6 @@
 #include "Gestures.h"
 #include "RockInputPolicy.h"
 #include "RockFrame.h"
-#include "SettingsMenu.h"
 #include "ModsConfigClient.h"
 #include <RE/Bethesda/SendPapyrusEvent.h>
 
@@ -51,7 +50,6 @@ struct RuntimeState {
  // or render mutex while held; framework callbacks run outside its own lock.
  std::mutex presentationMutex;
  WheelSelectionState selection;
- rpsui::api::framework::PanelPose wheelPose;
  std::uint64_t owner{},command{};
  ControlGesture gesture;
  RockyInputPriority rockyPriority;
@@ -72,11 +70,10 @@ struct RuntimeState {
  Gestures handGestures;
  bool leftHanded{};
  std::uint32_t world{},skeleton{},provider{};
- // Mods Config's Open the wheel and RPS UI settings (legacy): each request's steady-clock seconds, 0 for none. The
- // input callback opens the wheel click-to-select (requestedOpen), or RPS UI's settings menu once RPS UI has input
- // back from the minimized Mods Config. After either, it shows Mods Config again once the wheel and Config have
- // stayed closed for kRestoreDelay (restoreModsConfig, closedSince).
- std::atomic<double> openRequestedAt{0.},settingsRequestedAt{0.};
+ // Mods Config's Open the wheel: the request's steady-clock seconds, 0 for none. The input callback opens the wheel
+ // click-to-select (requestedOpen) once RPS UI has input back from the minimized Mods Config, and shows Mods Config
+ // again once the wheel has stayed closed for kRestoreDelay (restoreModsConfig, closedSince).
+ std::atomic<double> openRequestedAt{0.};
  bool requestedOpen{};
  std::atomic_bool restoreModsConfig{false};
  double closedSince{};
@@ -95,7 +92,7 @@ template<class Log> void queueInputLog(Log log) noexcept {
 void refreshWheelInventory() {
  const auto ticket=state().generation.load();
  if(const auto* tasks=F4SE::GetTaskInterface())tasks->AddTask([ticket] {
-  if(!state().sessionReady.load() || (!state().open.load() && !settingsMenuOpen()) || state().generation.load()!=ticket)return;
+  if(!state().sessionReady.load() || !state().open.load() || state().generation.load()!=ticket)return;
   try {
    auto inventory=readInventory();auto& shared=sharedModel();std::scoped_lock lock(shared.mutex);
    if(!state().sessionReady.load() || state().generation.load()!=ticket)return;
@@ -236,12 +233,12 @@ void serviceEquipCommand() {
 
 double steadySeconds(){return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 /**
- * Shows Mods Config again after a wheel its button opened: once the wheel, its pending choice and Config have all
- * stayed closed for kRestoreDelay, so Config chosen on that wheel keeps Mods Config minimized until Config closes.
+ * Shows Mods Config again after a wheel its button opened: once the wheel and its pending choice have stayed closed
+ * for kRestoreDelay. Config chosen on that wheel shows it at once.
  */
 void serviceModsConfigRestore(double now) {
  auto& s=state();if(!s.restoreModsConfig.load())return;
- if(s.gesture.open || s.open.load() || s.choice.load() || settingsMenuOpen() || !std::isfinite(now)){s.closedSince=0.;return;}
+ if(s.gesture.open || s.open.load() || s.choice.load() || !std::isfinite(now)){s.closedSince=0.;return;}
  if(s.closedSince<=0.){s.closedSince=now;return;}
  if(now-s.closedSince<kRestoreDelay)return;
  s.restoreModsConfig=false;s.closedSince=0.;mods_config_client::restoreMenu();
@@ -329,11 +326,10 @@ void submitChoice(const wheel::RockFrame& frame) {
  if(!choice || ticket!=s.generation.load())return;
  if(choice==kConfigChoice) {
   s.handGestures.clear(s.owner);
-  // Config opens RobCo PALM's page in Mods Config; without Mods Config, RPS UI's menu with PALM's pages.
   if(mods_config_client::openMenu())spdlog::info("Selected Config; opened RobCo PALM in Mods Config FO4 VR");
   else {
-   (void)openSettingsMenu(&s.wheelPose);
-   spdlog::info("Selected Config; Mods Config FO4 VR unavailable, opened RPS UI's settings menu at the wheel's anchor");
+   actionStatus("Config needs Mods Config FO4 VR");
+   spdlog::warn("Selected Config; Mods Config FO4 VR is not available");
   }
  }else if(choice==kSectionChoice) {
   s.handGestures.clear(s.owner);
@@ -449,7 +445,7 @@ void openHeldWheel(const rpsui::api::input::Frame& frame) {
  if(!pose || !tasks){failWheelPresentation(0);return;}
  std::uint64_t ticket;
  {std::scoped_lock lock(s.presentationMutex);
-  s.wheelPose=*pose;ticket=++s.generation;s.selection.begin(ticket);}
+  ticket=++s.generation;s.selection.begin(ticket);}
  tasks->AddTask([p=*pose,ticket,holdToSelect=!s.requestedOpen && s.controls.mode==OpenMode::Hold] {
   auto& s=state();
   if(!s.sessionReady.load() || !s.inputReady.load() || !s.held.load() || s.generation.load()!=ticket)return;
@@ -541,17 +537,8 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
    return;
   }
   serviceCommand();serviceEquipCommand();if(rockReady)serviceStore();
-  if(takeSettingsMenuClosed())refreshWheelInventory();
-  // RPS UI drops an open asked while its input was still Mods Config's, and answers Ok: ask each frame until it opens.
-  if(const double requestedAt=s.settingsRequestedAt.load();requestedAt>0.) {
-   if(settingsMenuOpen()){s.settingsRequestedAt=0.;s.restoreModsConfig=true;s.closedSince=0.;}
-   else if(!std::isfinite(frame->seconds) || frame->seconds-requestedAt>kOpenRequestLifetime || (!s.gesture.open && !s.open.load() && !openSettingsMenu(nullptr))) {
-    s.settingsRequestedAt=0.;spdlog::warn("PALM: RPS UI's settings menu did not open for Mods Config's RPS UI settings (legacy)");
-    mods_config_client::restoreMenu();
-   }
-  }
-  const bool gameActionPending=s.gameActionPending.load(),configOpen=settingsMenuOpen(),configOpening=false;
-  const bool eligible=!s.command && !s.storeCommand && !s.pendingStore.load() && !gameActionPending && !configOpen && !configOpening;
+  const bool gameActionPending=s.gameActionPending.load();
+  const bool eligible=!s.command && !s.storeCommand && !s.pendingStore.load() && !gameActionPending;
   const auto masks=controlMasks(s.controls,frame->leftHanded);
   std::array pressed{frame->hands[0].pressed,frame->hands[1].pressed};
   // The right stick click opens the wheel only while it is PALM's under ROCK's
@@ -619,6 +606,7 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
   if(const double requestedAt=s.openRequestedAt.load();requestedAt>0.) {
    if(!std::isfinite(frame->seconds) || frame->seconds-requestedAt>kOpenRequestLifetime) {
     s.openRequestedAt=0.;spdlog::info("PALM: Mods Config's Open the wheel expired before the wheel could open");
+    mods_config_client::restoreMenu();
    }else if(!s.gesture.open && edge==ControlEdge::None && eligible && valid && !rockyOwnsInput) {
     s.openRequestedAt=0.;s.requestedOpen=true;s.restoreModsConfig=true;s.closedSince=0.;edge=s.gesture.activate();
    }
@@ -629,12 +617,12 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
      std::isfinite(frame->seconds) && frame->seconds>=s.nextOpeningReport) {
    s.nextOpeningReport=frame->seconds+.5;
    queueInputLog([inputMode,sequence=frame->sequence,seconds=frame->seconds,thread=GetCurrentThreadId(),
-    pressed,masks,handValid,allDown,anyDown,eligible,gameActionPending,configOpen,configOpening,command=s.command,
+    pressed,masks,handValid,allDown,anyDown,eligible,gameActionPending,command=s.command,
     holstersReady,inHolster,bipodAllows,triggerEquipAllows,rockyOwnsInput,openingAllowed,before,after=s.gesture,edge,
     rockLoaded=s.rockLoaded,rockReady,rockFrame=s.rockFrame,snapshotDiagnostic,weaponStatus,weapon,interactionStatus,interactions] {
-    spdlog::info("PALM opening input: mode={} inputFrame={} thread={} pressed[L,R]=[{:X},{:X}] binding[L,R]=[{:X},{:X}] valid[L,R]=[{},{}] allDown={} anyDown={} eligible={} config[open,opening]=[{},{}] actionPending={} command={} holstersReady={} zones[L,R]=[{},{}] bipodAllows={} triggerAllows={} rocky={} openingAllowed={}",
+    spdlog::info("PALM opening input: mode={} inputFrame={} thread={} pressed[L,R]=[{:X},{:X}] binding[L,R]=[{:X},{:X}] valid[L,R]=[{},{}] allDown={} anyDown={} eligible={} actionPending={} command={} holstersReady={} zones[L,R]=[{},{}] bipodAllows={} triggerAllows={} rocky={} openingAllowed={}",
      static_cast<unsigned>(inputMode),sequence,thread,pressed[0],pressed[1],masks.buttons[0],masks.buttons[1],handValid[0],handValid[1],
-     allDown,anyDown,eligible,configOpen,configOpening,gameActionPending,command,holstersReady,inHolster[0],inHolster[1],bipodAllows,triggerEquipAllows,rockyOwnsInput,openingAllowed);
+     allDown,anyDown,eligible,gameActionPending,command,holstersReady,inHolster[0],inHolster[1],bipodAllows,triggerEquipAllows,rockyOwnsInput,openingAllowed);
     spdlog::info("PALM opening gesture: inputFrame={} before[armed,pending,open,draining]=[{},{},{},{}] after=[{},{},{},{}] heldSeconds={:.3f} edge={}",
      sequence,before.armed,before.pending,before.open,before.draining,after.armed,after.pending,after.open,after.draining,
      before.pending?seconds-before.pressedAt:0.,edge==ControlEdge::Open?"open":edge==ControlEdge::Select?"select":"none");
@@ -701,15 +689,6 @@ bool requestWheelOpen() {
  if(!s.sessionReady.load() || s.presentationFailed.load())return false;
  s.openRequestedAt=steadySeconds();return true;
 }
-/**
- * Asks the input callback to open RPS UI's settings menu in front of the headset within kOpenRequestLifetime: Mods
- * Config's RPS UI settings (legacy), which minimizes the menu so RPS UI's input comes back. False outside a loaded game.
- */
-bool requestSettingsMenuOpen() {
- auto& s=state();
- if(!s.sessionReady.load() || s.presentationFailed.load())return false;
- s.settingsRequestedAt=steadySeconds();return true;
-}
 void requestWheelClick(std::uint64_t ticket,const Action& action) {
  auto& s=state();std::scoped_lock lock(s.presentationMutex);
  if(s.open.load() && s.generation.load()==ticket && !s.clickRequested.load()) {
@@ -750,10 +729,8 @@ bool startRuntime() {
  if(!installPanel())return false;
  struct RegistrationRollback {
   bool complete{};
-  ~RegistrationRollback(){if(!complete){uninstallSettingsPages();unregisterPanel();}}
+  ~RegistrationRollback(){if(!complete)unregisterPanel();}
  } rollback;
- // Without the settings menu the wheel still works; Config then has nothing to open.
- (void)installSettingsPages();
 
  auto& s=state();
  if(rpsui::api::acquire(rpsUiQuery(),s.inputApi)!=rpsui::api::Result::Ok) {

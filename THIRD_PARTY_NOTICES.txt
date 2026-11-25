@@ -311,7 +311,7 @@ Mods Config FO4 VR native API
 ========================================================================
 
 Upstream: https://github.com/ArthurHub/F4VR-Mods-Config
-Pinned source: 9710de010c2a0373869b6361b356bda79fd83e54
+Pinned source: afcff93b5261dc63c195cbc35ea91f9408c8558a (v1.1.0)
 Authors: ArthurHub and contributors; GNU GPL version 3.
 external/ModsConfigFO4/ModsConfigFO4Api.h is an unmodified copy of the client
 header Mods Config FO4 VR asks each client to copy. ORIGIN.txt records
