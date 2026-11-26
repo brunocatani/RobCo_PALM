@@ -25,6 +25,7 @@ namespace {
 constexpr std::uint64_t kCancelChoice=1,kConfigChoice=2,kSectionChoice=3,kAddHeldChoice=std::uint64_t{1}<<62,kItemChoice=std::uint64_t{1}<<63;
 constexpr std::uint64_t addHeldChoice(Category category,unsigned slot){return kAddHeldChoice|(static_cast<std::uint64_t>(category)<<8)|slot;}
 constexpr bool isAddHeldChoice(std::uint64_t choice){return (choice&kAddHeldChoice) && !(choice&kItemChoice);}
+constexpr std::uint64_t kTrigger=std::uint64_t{1}<<vr::k_EButton_SteamVR_Trigger;
 struct RuntimeState {
  std::atomic_bool open{false},held{false},inputReady{false};
  std::atomic_bool gameActionPending{false};
@@ -74,6 +75,9 @@ struct RuntimeState {
  // again once the wheel has stayed closed for kRestoreDelay (restoreModsConfig, closedSince).
  std::atomic<double> openRequestedAt{0.};
  bool requestedOpen{};
+ // Input callback only. Each hand's trigger last frame, and a trigger whose press closed the wheel off its
+ // disc, kept from the game until it is released.
+ std::array<bool,2> triggerDown{},triggerDrain{};
  std::atomic_bool restoreModsConfig{false};
  double closedSince{};
 };
@@ -122,6 +126,8 @@ bool claimInput(const rpsui::api::input::Frame& frame,bool owned) {
  for(unsigned hand=0;hand<2;++hand) {
   if(owned)capture.buttons[hand]=masks.buttons[hand];
   else capture.chord[hand]=masks.buttons[hand];
+  // While the wheel is open a trigger off it closes it (onFrame), so no trigger press reaches the game.
+  if(s.gesture.open || s.triggerDrain[hand])capture.buttons[hand]|=kTrigger;
  }
  const bool accepted=s.inputApi && s.inputApi->capture(s.inputToken,&capture);
  if(!accepted){s.presentationFailed=true;clearSuppression();spdlog::error("PALM input capture unavailable");}
@@ -636,9 +642,24 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
     }
    });
   }
+  // A trigger pressed with a hand whose ray is off the wheel closes it, as a press beside a menu does. A
+  // trigger in the binding stays the binding's.
+  std::optional<Action> outside;
+  for(unsigned hand=0;hand<2;++hand) {
+   const bool down=(frame->hands[hand].pressed&kTrigger)!=0;
+   const bool rising=down && !s.triggerDown[hand];
+   s.triggerDown[hand]=down;
+   if(!down)s.triggerDrain[hand]=false;
+   if(rising && !outside && s.open.load() && s.gesture.open && edge==ControlEdge::None && !(masks.buttons[hand]&kTrigger) &&
+      frame->hands[hand].valid && !wheel::wheelUnderRay(frame->hands[hand])) {
+    outside=Action{.cancelHovered=true,.hand=hand?PointerHand::Right:PointerHand::Left};
+    s.triggerDrain[hand]=true;
+   }
+  }
   s.held=s.gesture.open;
   if(s.open.load() && !s.gesture.open && edge!=ControlEdge::Select)closeWheel();
-  if(!openingBlocked && ((eligible && s.gesture.armed) || ownedBefore || s.gesture.ownsInput())) {
+  const bool triggerDraining=s.triggerDrain[0] || s.triggerDrain[1];
+  if(!openingBlocked && ((eligible && s.gesture.armed) || ownedBefore || s.gesture.ownsInput() || triggerDraining)) {
    if(!claimInput(*frame,ownedBefore || s.gesture.ownsInput())){closeWheel();s.gesture={};return;}
   }else clearSuppression();
   if(rockReady) {
@@ -651,6 +672,12 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
   submitChoice(s.rockFrame);
   if(edge==ControlEdge::Open)openHeldWheel(*frame);
   else if(edge==ControlEdge::Select)selectWheel(gestureControls.mode==OpenMode::Hold,clicked);
+  else if(outside) {
+   selectWheel(false,outside);
+   queueInputLog([sequence=frame->sequence,hand=outside->hand] {
+    spdlog::info("PALM wheel closed by a trigger off it: hand={} inputFrame={}",hand==PointerHand::Left?"left":"right",sequence);
+   });
+  }
  }catch(...){
   spdlog::error("PALM input failed; input released until the next load");
   state().presentationFailed=true;state().inputReady=false;

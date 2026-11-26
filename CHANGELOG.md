@@ -18,6 +18,8 @@ Update RobCo PALM and RPS UI Framework together.
 - Where the wheel opens: its distance, height and side from the opening hand, and
   its size. It turns to face the headset wherever it opens, unless you turn that off.
 - Config can be hidden from the ring, which frees a place for another section.
+- A trigger press beside the open wheel closes it, as a press beside a menu does. The
+  press does not reach the game, and a trigger in PALM's binding stays the binding's.
 - A log level for `RobCoPALM.log`.
 
 ### Changed
