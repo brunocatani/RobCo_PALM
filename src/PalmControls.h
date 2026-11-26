@@ -146,7 +146,6 @@ std::vector<std::string> initializeControls(const std::filesystem::path& path);
 std::vector<std::string> reloadControls();
 int logLevel(const RPS::Settings::Store& store);
 int snapshotLogLevel();
-bool snapshotDeveloperEnabled();
 PointerAim snapshotPointerAim();
 WheelPlacement snapshotWheelPlacement();
 bool previewWheelPlacement(std::string_view key,std::optional<float> value);

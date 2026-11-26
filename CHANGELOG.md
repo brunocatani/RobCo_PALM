@@ -12,8 +12,8 @@ Update RobCo PALM and RPS UI Framework together.
 ### Added
 
 - RobCo PALM's page in Mods Config FO4 VR: the wheel's sections, with a page of
-  items for each part on the ring, the controls, pointer aim, log level and the
-  Developer switch. Wheel sections and items show on the wheel as you change them;
+  items for each part on the ring, the controls, pointer aim, and a Developer page
+  with the log level. Wheel sections and items show on the wheel as you change them;
   an Open the wheel button sets the menu aside to see them.
 - Where the wheel opens: its distance, height and side from the opening hand, and
   its size. It turns to face the headset wherever it opens, unless you turn that off.
@@ -26,13 +26,15 @@ Update RobCo PALM and RPS UI Framework together.
 - `OpenMenu` in `PALM.toml` is a binding table, such as
   `{ hand = "right", type = "release", button = "thumbstick" }`; a one-line binding
   becomes that table at the first start.
-- The Developer switch applies when you save, without a restart. A mod that adds
-  its Developer actions only at startup, as ROCK does, shows them after a restart.
 - New pointer aim defaults: pitch 25° on both hands, yaw 15° left and -18° right.
   A `PALM.toml` that has its own angles keeps them.
 
 ### Removed
 
+- The Developer wheel section and PALM's Developer interface (id 2). Each mod's
+  developer actions are on its own page in Mods Config FO4 VR: ROCK's testbench
+  capture and CSAH's lighting capture are buttons on their Developer pages. A mod
+  that asks for the Developer interface is refused and named in `RobCoPALM.log`.
 - PALM's Wheel items and Wheel settings pages in RPS UI's menu, which RPS UI Framework no
   longer has. Its Spawner and Console are the mods VR Mod Explorer and VR Advanced Console.
 

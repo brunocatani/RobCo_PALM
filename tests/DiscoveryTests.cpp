@@ -1,6 +1,5 @@
 #include "InterfaceNegotiation.h"
 #include <RobCoPALM/Client.h>
-#include <RobCoPALM/Developer.h>
 #include <RobCoPALM/Menu.h>
 #include <array>
 #include <cassert>
@@ -11,13 +10,14 @@
 namespace {
 using namespace palm::api;
 const menu::Api g_menu{};
-const developer::Api g_developer{};
-const std::array g_entries{wheel::discovery::describe(g_menu),wheel::discovery::describe(g_developer)};
+const std::array g_entries{wheel::discovery::describe(g_menu)};
+// A descriptor of another interface, which acquire must refuse for Menu.
+const InterfaceDescriptorV1 g_other{sizeof(InterfaceDescriptorV1),static_cast<InterfaceId>(2),2,0,sizeof(menu::Api),0,&g_menu};
 Result PALM_CALL queryEntries(InterfaceId id,std::uint32_t major,std::uint32_t minor,std::uint32_t bytes,const InterfaceDescriptorV1** output) noexcept {
  return wheel::discovery::query(g_entries,id,major,minor,bytes,output);
 }
 Result PALM_CALL wrongTable(InterfaceId,std::uint32_t,std::uint32_t,std::uint32_t,const InterfaceDescriptorV1** output) noexcept {
- *output=&g_entries[1];return Result::Ok;
+ *output=&g_other;return Result::Ok;
 }
 }
 
@@ -25,13 +25,13 @@ int main() {
  const InterfaceDescriptorV1* out{};
  assert(queryEntries(InterfaceId::Menu,2,0,sizeof(menu::Api),&out)==Result::Ok);
  assert(out==&g_entries[0] && out->table==&g_menu && out->tableByteSize==sizeof(menu::Api));
- assert(queryEntries(InterfaceId::Developer,2,0,sizeof(developer::Api),&out)==Result::Ok && out==&g_entries[1]);
+ // Developer (2) is retired: unknown at every major.
+ assert(queryEntries(static_cast<InterfaceId>(2),2,0,8,&out)==Result::UnknownInterface && !out);
 
  // Only major 2 is served.
  for(const std::uint32_t major:{1u,3u}) {
   out=&g_entries[0];
   assert(queryEntries(InterfaceId::Menu,major,0,8,&out)==Result::UnsupportedMajor && !out);
-  assert(queryEntries(InterfaceId::Developer,major,0,8,&out)==Result::UnsupportedMajor && !out);
  }
 
  // An older (smaller) table request is served; a newer minor or larger table is not.
@@ -45,8 +45,8 @@ int main() {
  assert(queryEntries(InterfaceId::Menu,2,0,8,nullptr)==Result::InvalidArgument);
 
  // The consumer helper binds the matching table and rejects a wrong descriptor.
- const developer::Api* actions{};
- assert(acquire(&queryEntries,actions)==Result::Ok && actions==&g_developer);
+ const menu::Api* menu{};
+ assert(acquire(&queryEntries,menu)==Result::Ok && menu==&g_menu);
  const menu::Api* wrong{};
  assert(acquire(&wrongTable,wrong)==Result::InternalError && !wrong);
  assert(acquire(QueryInterfaceV1{},wrong)==Result::InvalidArgument && !wrong);

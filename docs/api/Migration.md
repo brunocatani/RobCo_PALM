@@ -2,8 +2,8 @@
 
 PALM 1.2 published one interface, the wheel section API, in
 `SDK/include/PALMMenuApi.h` and `SDK/include/PALMIcons.h`, found through the
-`GetPALMMenuApi` export of `wheelmenu.dll`. PALM 2.0 publishes the Menu and
-Developer interfaces at major 2 from this repository's `include/RobCoPALM/`,
+`GetPALMMenuApi` export of `wheelmenu.dll`. PALM 2.0 publishes the Menu
+interface at major 2 from this repository's `include/RobCoPALM/`,
 found through `PALMAPI_QueryInterfaceV1`. `GetPALMMenuApi` stays exported only
 to refuse: it returns no table, and PALM names the mod that called it in
 `RobCoPALM.log`. A mod with a wheel section has to
@@ -67,12 +67,7 @@ behaviour: sections start hidden until the player enables them, PALM empties
 item snapshots at the start of a game load, and you republish after
 `PostLoadGame` or `NewGame`. See [Menu](Menu.md).
 
-## 4. New: Developer actions
-
-The [Developer](Developer.md) interface is new in 2.0: actions on a shared
-Developer wheel, shown only while PALM's Developer mode is on.
-
-## 5. Check the result
+## 4. Check the result
 
 1. Build against `include/RobCoPALM/` with no 1.2 header left.
 2. Search your source for leftovers: `PALMMenuApi.h`, `PALMIcons.h`,

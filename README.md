@@ -35,9 +35,9 @@ ROCK's trigger-equip and bipod clicks, and an object placement on the same hand,
 
 - **Wheel:** what the ring shows, in up to ten places: the five item categories, Gestures (two places, with ROCK and FRIK), sections other mods add, and Config itself. Under it, each category that is on has a page of its items: choose up to eight from what you carry. Changes show on the wheel as you make them; **Open the wheel** sets the menu aside to see them. Each save keeps its own wheel.
 - **Controls:** the input mode, Custom's binding and way of selecting, where the wheel opens (distance, height, side and size, and whether it turns to face you, shown on the wheel as you change them), and each hand's pointer aim.
-- On the front page, a **Developer** section with the log level and the Developer switch, which adds the Developer section to the wheel. Actions a mod adds only at startup, as ROCK's, appear after a restart.
+- **Developer:** the log level.
 
-The controls, wheel placement, pointer aim, log level and Developer switch apply when you save, and are kept in `Documents\My Games\Fallout4VR\Mods_Config\RobCo_PALM\PALM.toml`, where each option has its help above it; manual edits are read at startup. With Config hidden from the ring, open PALM's page from Mods Config.
+The controls, wheel placement, pointer aim and log level apply when you save, and are kept in `Documents\My Games\Fallout4VR\Mods_Config\RobCo_PALM\PALM.toml`, where each option has its help above it; manual edits are read at startup. With Config hidden from the ring, open PALM's page from Mods Config.
 
 New configurations use `[Controls] InputMode = 1`. Presets do not use `Mode` or `OpenMenu` as their binding; those keys store Custom's settings. `OpenMenu` is a binding table in F4VR-CommonFramework's form, such as `{ hand = "right", type = "release", button = "thumbstick" }`; a one-line binding an earlier PALM wrote becomes that table at the first start. The first start after an update carries your `PALM.ini` settings into `PALM.toml` and deletes the INI; an INI from before input modes keeps its binding through the matching preset or Custom.
 

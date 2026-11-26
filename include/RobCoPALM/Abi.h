@@ -35,7 +35,7 @@ namespace palm::api
     enum class InterfaceId : std::uint32_t
     {
         Menu = 1,
-        Developer = 2,
+        // 2 (Developer) is retired: each mod's developer actions are on its Mods Config FO4 VR page. Never reuse.
     };
 
     static_assert(sizeof(void*) == 8, "RobCo PALM requires a 64-bit consumer");

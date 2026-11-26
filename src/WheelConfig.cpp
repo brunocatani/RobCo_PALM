@@ -1,5 +1,4 @@
 #include "WheelConfig.h"
-#include "DeveloperActions.h"
 #include "PalmControls.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -21,12 +20,9 @@ struct State {
 State& state(){static State s;return s;}
 void limitSections(Model& model) {
  unsigned used=(model.configShown?1u:0u)+static_cast<unsigned>(std::count(model.enabled.begin(),model.enabled.end(),true))+(model.gesturesEnabled?2:0);
- for(unsigned i=0;i<model.sections.count;++i)if(model.sections.sections[i].enabled && !isDeveloperSection(model.sections.sections[i].id)) {
+ for(unsigned i=0;i<model.sections.count;++i)if(model.sections.sections[i].enabled) {
   model.sections.sections[i].enabled=used<palm::api::menu::kMaxVisibleEntries;++used;
  }
- // Developer mode never silently hides an existing user-selected section.
- for(unsigned i=0;i<model.sections.count;++i)if(isDeveloperSection(model.sections.sections[i].id))
-  model.sections.sections[i].enabled=developerActions().enabled() && used<palm::api::menu::kMaxVisibleEntries;
  normalizeWheelSelection(model);
 }
 }
@@ -71,7 +67,7 @@ Model selectedWheelInventory(const Model& inventory){
  result.gesturesEnabled &= gestureIntegrationAvailable();
  result.configShown &= s.configAvailable.load();
  if(sectionRegistry().snapshot(result.sections))
-  for(unsigned i=0;i<result.sections.count;++i)result.sections.sections[i].enabled=isDeveloperSection(result.sections.sections[i].id)?developerActions().enabled():s.prefs.sectionEnabled(result.sections.sections[i].id);
+  for(unsigned i=0;i<result.sections.count;++i)result.sections.sections[i].enabled=s.prefs.sectionEnabled(result.sections.sections[i].id);
  limitSections(result);return result;
 }
 void refreshWheelSections(Model& model) {
@@ -79,7 +75,7 @@ void refreshWheelSections(Model& model) {
  if(model.sections.revision==sectionRegistry().revision())return;
  auto& s=state();std::unique_lock lock(s.mutex,std::try_to_lock);if(!lock.owns_lock())return;
  if(!sectionRegistry().snapshot(model.sections))return;
- for(unsigned i=0;i<model.sections.count;++i)model.sections.sections[i].enabled=isDeveloperSection(model.sections.sections[i].id)?developerActions().enabled():s.prefs.sectionEnabled(model.sections.sections[i].id);
+ for(unsigned i=0;i<model.sections.count;++i)model.sections.sections[i].enabled=s.prefs.sectionEnabled(model.sections.sections[i].id);
  limitSections(model);
 }
 bool takeWheelConfigChange(){return state().changed.exchange(false);}
@@ -144,7 +140,7 @@ WheelPageContent wheelSectionsContent() {
  SectionCatalog catalog;
  const bool registered=sectionRegistry().snapshot(catalog);
  for(unsigned i=0;registered && i<catalog.count;++i) {
-  const auto& section=catalog.sections[i];if(isDeveloperSection(section.id))continue;
+  const auto& section=catalog.sections[i];
   ring.push_back(row(std::string(kModStatePrefix)+section.id,section.name,std::format("Added by {}.",section.modName),false));
  }
  ring.push_back(row(kConfigState,"Config","Opens PALM's settings from the wheel. Without it, open them from Mods Config FO4 VR. The ring keeps it when nothing else is shown.",true));
@@ -158,7 +154,6 @@ WheelPageContent wheelSectionsContent() {
   waiting.push_back(row(std::string(kModStatePrefix)+id,id,"Its mod has not added it in this game session, so it takes no place. Turn it off to forget it.",false));
  }
  if(!waiting.empty())content.push_back({{"type","section"},{"text","Not added now"},{"content",std::move(waiting)}});
- if(developerActions().enabled())content.push_back({{"type","text"},{"text","The Developer section takes a free place on the ring when there is one."}});
  result.json=content.dump();
  return result;
 }

@@ -1,5 +1,4 @@
 #include "SectionRegistry.h"
-#include "DeveloperActions.h"
 #include "InterfaceNegotiation.h"
 #include "RequiredUpdates.h"
 #include <spdlog/spdlog.h>
@@ -22,20 +21,7 @@ Result PALM_CALL setItems(menu::SectionHandle section,const menu::Item* items,st
 }
 const menu::Api menuApi{registerSection,unregisterSection,setItems};
 
-bool PALM_CALL developerEnabled() noexcept {return wheel::developerActions().enabled();}
-Result PALM_CALL registerDeveloper(const developer::Action* action,developer::Handle* out) noexcept {
- try {
-  const auto result=wheel::developerActions().add(action,out);
-  if(result==Result::CapacityReached)spdlog::warn("Developer wheel full (8 actions); existing actions preserved. Ask the user which action may be removed before replacing one.");
-  return result;
- }catch(...){if(out)*out=0;spdlog::error("Developer action registration failed");return Result::InternalError;}
-}
-Result PALM_CALL removeDeveloper(developer::Handle handle) noexcept {
- try{return wheel::developerActions().remove(handle);}catch(...){spdlog::error("Developer action removal failed");return Result::InternalError;}
-}
-const developer::Api developerApi{developerEnabled,registerDeveloper,removeDeveloper};
-
-const std::array interfaces{wheel::discovery::describe(menuApi),wheel::discovery::describe(developerApi)};
+const std::array interfaces{wheel::discovery::describe(menuApi)};
 }
 
 extern "C" __declspec(dllexport) palm::api::Result PALM_CALL PALMAPI_QueryInterfaceV1(const palm::api::InterfaceId id,

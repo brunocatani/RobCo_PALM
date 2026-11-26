@@ -1,6 +1,5 @@
 #include "PCH.h"
 #include "ModsConfigClient.h"
-#include "DeveloperActions.h"
 #include "PalmControls.h"
 #include "Runtime.h"
 #include "WheelConfig.h"
@@ -19,17 +18,13 @@ using ::mods_config::api::Value;
 constexpr const char* kModName="RobCoPALM";
 
 /**
- * A Save wrote PALM.toml: PALM reads it again, sets its log level and turns its Developer section on or off; the
+ * A Save wrote PALM.toml: PALM reads it again and sets its log level; the
  * runtime applies the controls and pointer aim at its next frame.
  */
 void onSaved(const Saved&) {
  const auto messages=reloadControls();
  spdlog::set_level(static_cast<spdlog::level::level_enum>(snapshotLogLevel()));
  for(const auto& message:messages)spdlog::warn("{}",message);
- if(const bool developer=snapshotDeveloperEnabled();developer!=developerActions().enabled()) {
-  if(!developerActions().initialize(developer))spdlog::error("PALM Developer section unavailable; existing mod sections preserved");
-  else spdlog::info("PALM Developer wheel {} after a Mods Config Save",developer?"enabled":"disabled");
- }
  spdlog::info("PALM.toml read again after a Mods Config Save");
 }
 

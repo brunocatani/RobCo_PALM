@@ -2,7 +2,6 @@
 #include "Runtime.h"
 #include "WheelConfig.h"
 #include "WheelSaveRecord.h"
-#include "DeveloperActions.h"
 #include "PalmControls.h"
 #include "ModsConfigClient.h"
 #include <ShlObj.h>
@@ -66,7 +65,6 @@ extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadIn
  try {
   if(!f4se)return false;F4SE::Init(f4se,false);
   PWSTR documents{};
-  bool developer=false;
   if(SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents,0,nullptr,&documents))) {
    const auto path=std::filesystem::path(documents)/"My Games"/"Fallout4VR"/"Mods_Config"/"RobCo_PALM"/"PALM.toml";
    CoTaskMemFree(documents);
@@ -75,12 +73,9 @@ extern "C" __declspec(dllexport) bool F4SEAPI F4SEPlugin_Load(const F4SE::LoadIn
     const auto settings=wheel::openPalmSettings(path);
     for(const auto& notice:settings->notices())spdlog::info("{}",notice);
     for(const auto& message:settings->messages())spdlog::warn("{}",message);
-    developer=settings->find("Developer","Enabled")->value=="true";
     spdlog::set_level(static_cast<spdlog::level::level_enum>(wheel::logLevel(*settings)));
    }catch(const std::exception& error){spdlog::error("PALM settings unavailable: {}",error.what());}
   }
-  if(!wheel::developerActions().initialize(developer))spdlog::error("PALM Developer section unavailable; existing mod sections preserved");
-  spdlog::info("PALM Developer wheel {} (PALM.toml [Developer] Enabled)",developer?"enabled":"disabled");
   const auto* messaging=F4SE::GetMessagingInterface();
   const auto* serialization=F4SE::GetSerializationInterface();
   if(!serialization || !messaging || !messaging->RegisterListener(onMessage))return false;

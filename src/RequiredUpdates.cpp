@@ -7,6 +7,8 @@
 namespace wheel::required_updates {
 namespace {
 namespace caller_module=RPS::Runtime::CallerModule;
+// Developer, at any major.
+constexpr auto kRetiredDeveloper=static_cast<palm::api::InterfaceId>(2);
 }
 void noteDiscoveryRefusal(const palm::api::Result result,const palm::api::InterfaceId id,const std::uint32_t requestedMajor,const void* callerAddress) noexcept {
     using palm::api::Result;
@@ -21,7 +23,10 @@ void noteDiscoveryRefusal(const palm::api::Result result,const palm::api::Interf
     if(!caller_module::firstFromCaller(callerAddress))return;
     try {
         const auto dll=caller_module::moduleNameForLog(callerAddress);
-        if(consumerOlder)
+        if(id==kRetiredDeveloper)
+            spdlog::error("{} asked for PALM's Developer wheel (interface {} major {}), which RobCo PALM no longer has: its developer actions are not on the wheel until it is updated.",
+                dll,static_cast<std::uint32_t>(id),requestedMajor);
+        else if(consumerOlder)
             spdlog::error("{} asked for interface {} major {}: it was built for an older RobCo PALM and gets no PALM features until it is updated.",
                 dll,static_cast<std::uint32_t>(id),requestedMajor);
         else
