@@ -24,13 +24,6 @@ struct WheelPlacement {
  bool faceHeadset{true};
  bool operator==(const WheelPlacement&) const=default;
 };
-// Left, right. The defaults are the aim tested in game: both pointers raised 25 degrees, each turned in toward the middle.
-struct PointerAim {
- std::array<float,2> pitch{25.f,25.f},yaw{15.f,-18.f};
- bool operator==(const PointerAim&) const=default;
-};
-// User pitch is relative to the tested forward aim, not the native wand axis.
-inline constexpr float nativePointerPitch(float adjustmentDegrees){return -70.f+adjustmentDegrees;}
 struct Controls {
  OpenMode mode{OpenMode::Press};
  f4cf::vrcf::InputBinding binding{.hand=f4cf::vrcf::Hand::Right,
@@ -146,11 +139,9 @@ std::vector<std::string> initializeControls(const std::filesystem::path& path);
 std::vector<std::string> reloadControls();
 int logLevel(const RPS::Settings::Store& store);
 int snapshotLogLevel();
-PointerAim snapshotPointerAim();
 WheelPlacement snapshotWheelPlacement();
 bool previewWheelPlacement(std::string_view key,std::optional<float> value);
 void previewWheelFacing(std::optional<bool> faceHeadset);
-bool takePointerAimChange();
 void setGestureIntegrationAvailable(bool available);
 bool gestureIntegrationAvailable();
 }

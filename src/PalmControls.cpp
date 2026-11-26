@@ -15,21 +15,13 @@ namespace settings=RPS::Settings;
 // controls retains the custom binding while a fixed input mode is selected.
 // store is PALM.toml's store; every use holds mutex.
 // placementPreview and facingPreview hold Mods Config's live values of [Wheel] until a Save or Discard.
-struct State {std::mutex mutex;Controls controls;InputMode inputMode{InputMode::StickClick};PointerAim aim;WheelPlacement placement;
- std::array<std::optional<float>,4> placementPreview;std::optional<bool> facingPreview;std::unique_ptr<settings::Store> store;std::atomic_bool aimChanged{},gestures{true};};
+struct State {std::mutex mutex;Controls controls;InputMode inputMode{InputMode::StickClick};WheelPlacement placement;
+ std::array<std::optional<float>,4> placementPreview;std::optional<bool> facingPreview;std::unique_ptr<settings::Store> store;std::atomic_bool gestures{true};};
 State& state(){static State value;return value;}
-constexpr std::array pitchKeys{"LeftPitchDegrees","RightPitchDegrees"};
-constexpr std::array yawKeys{"LeftYawDegrees","RightYawDegrees"};
 constexpr std::string_view kDefaultMode="press";
 // PALM.ini's sOpenMenu, which only OpenMenu's conversion reads, and the default PALM.ini wrote for it.
 constexpr std::string_view kLegacyOpenMenuKey="LegacyOpenMenu";
 constexpr std::string_view kLegacyOpenMenuDefault="right release thumbstick suppress";
-bool readAngle(const settings::Store& store,const char* key,float& value) {
- const auto& text=store.find("Pointer",key)->value;float parsed{};
- const auto result=std::from_chars(text.data(),text.data()+text.size(),parsed);
- if(result.ec!=std::errc{} || result.ptr!=text.data()+text.size() || !std::isfinite(parsed) || std::fabs(parsed)>90)return false;
- value=parsed;return true;
-}
 // [Wheel]'s keys, in WheelPlacement's order, with the range each reads in.
 struct PlacementKey {const char* key;float minimum,maximum;};
 constexpr std::array<PlacementKey,4> kPlacementKeys{{{"Distance",40.f,150.f},{"Height",-40.f,40.f},{"Size",kWheelMinimumSize,kWheelMaximumSize},{"Side",-40.f,40.f}}};
@@ -44,7 +36,7 @@ bool readNumber(const settings::Store& store,const char* table,const char* key,f
 }
 std::string angleText(float value){return settings::normalizeValue(settings::ValueType::Float,std::to_string(value)).value_or("0.0");}
 std::vector<settings::Definition> palmDefinitions() {
- const auto player=settings::Group::Player;const PointerAim aim;
+ const auto player=settings::Group::Player;
  std::vector<settings::Definition> result{
   {"Controls","InputMode","01. Controls","How PALM opens: 1 = click the right thumbstick (or ROCK's Palm binding when ROCK's setup wizard moves it), 2 = hold grip and trigger, 3 = Custom (Mode and OpenMenu).\n"
    "Change it in game on RobCo PALM's Controls page in Mods Config FO4 VR.",player,settings::ValueType::Integer,"1"},
@@ -53,12 +45,7 @@ std::vector<settings::Definition> palmDefinitions() {
    "{ hand = \"right\", type = \"release\", button = \"thumbstick\" }, with an optional duration and modifier = { button = \"grip\" }.\n"
    "Set it in game on RobCo PALM's Controls page in Mods Config FO4 VR.",player,settings::ValueType::Table,bindingText(Controls{})},
  };
- for(unsigned hand=0;hand<2;++hand) {
-  const auto side=hand?"right":"left";
-  result.push_back({"Pointer",pitchKeys[hand],"02. Pointer Aim",std::format("Tilts the {} hand's pointer up or down, in degrees. Range: -90 to 90.",side),player,settings::ValueType::Float,angleText(aim.pitch[hand])});
-  result.push_back({"Pointer",yawKeys[hand],"02. Pointer Aim",std::format("Turns the {} hand's pointer left or right, in degrees. Range: -90 to 90.",side),player,settings::ValueType::Float,angleText(aim.yaw[hand])});
- }
- result.push_back({"Logging","LogLevel","03. Logging","How much PALM writes to RobCoPALM.log: 2 = Info, 3 = Warnings, 4 = Errors, 6 = Off.\n"
+ result.push_back({"Logging","LogLevel","02. Logging","How much PALM writes to RobCoPALM.log: 2 = Info, 3 = Warnings, 4 = Errors, 6 = Off.\n"
   "Numbered as in ROCK and FRIK; 0 = Trace and 1 = Debug write the same as Info. Applies when Mods Config saves.",player,settings::ValueType::Integer,"2"});
  {
   WheelPlacement placement;
@@ -68,9 +55,9 @@ std::vector<settings::Definition> palmDefinitions() {
    "The wheel's width and height, in game units. Range: 60 to 150.",
    "How far right of the opening hand the wheel's center is, in game units; negative moves it left. Range: -40 to 40."};
   for(std::size_t i=0;i<kPlacementKeys.size();++i)
-   result.push_back({"Wheel",kPlacementKeys[i].key,"04. Wheel placement",std::string(help[i])+"\nTune it in game on RobCo PALM's Controls page in Mods Config FO4 VR.",
+   result.push_back({"Wheel",kPlacementKeys[i].key,"03. Wheel placement",std::string(help[i])+"\nTune it in game on RobCo PALM's Controls page in Mods Config FO4 VR.",
     player,settings::ValueType::Float,angleText(placementValue(placement,i))});
-  result.push_back({"Wheel","FaceHeadset","04. Wheel placement","Turns the wheel to face the headset, wherever Side and Distance put it; off, it faces back along the opening hand.\n"
+  result.push_back({"Wheel","FaceHeadset","03. Wheel placement","Turns the wheel to face the headset, wherever Side and Distance put it; off, it faces back along the opening hand.\n"
    "Tune it in game on RobCo PALM's Controls page in Mods Config FO4 VR.",player,settings::ValueType::Boolean,placement.faceHeadset?"true":"false"});
  }
  return result;
@@ -88,8 +75,6 @@ std::span<const settings::LegacyKey> palmLegacyKeys() {
    result.keys.push_back(legacy);
   };
   row("iInputMode","Controls","InputMode");row("sMode","Controls","Mode");
-  row("fLeftPitchDegrees","Pointer","LeftPitchDegrees");row("fRightPitchDegrees","Pointer","RightPitchDegrees");
-  row("fLeftYawDegrees","Pointer","LeftYawDegrees");row("fRightYawDegrees","Pointer","RightYawDegrees");
   settings::LegacyKey openMenu{};openMenu.oldKey="sOpenMenu";openMenu.table="Controls";openMenu.key=kLegacyOpenMenuKey;
   openMenu.kind=settings::LegacyKind::ConversionInput;openMenu.oldDefault=kLegacyOpenMenuDefault;openMenu.oldSection="Controls";
   result.keys.push_back(openMenu);
@@ -168,7 +153,7 @@ std::unique_ptr<settings::Store> openPalmSettings(const std::filesystem::path& p
   inferMode=mode[0]==L'\0';
  }
  auto store=std::make_unique<settings::Store>(settings::Files{directory,"RobCo PALM",path.filename().string(),{},
-   "## PALM.toml - RobCo PALM controls and pointer aim\n"
+   "## PALM.toml - RobCo PALM controls\n"
    "## Change these in game on RobCo PALM's page in Mods Config FO4 VR, or edit this file while the game is closed.\n"
    "## Each option has its help above it. When PALM starts it adds new options with their defaults and rewrites its\n"
    "## help lines (##). Your own notes are kept when they start with a single # on the lines above an option.\n",{}},
@@ -185,8 +170,8 @@ std::unique_ptr<settings::Store> openPalmSettings(const std::filesystem::path& p
 }
 namespace {
 /**
- * Applies the values the store read: the controls, the input mode and the pointer aim, and returns the problems of
- * those that do not read, each keeping the value PALM has. The runtime takes the aim at its next frame.
+ * Applies the values the store read: the controls, the input mode and where the wheel opens, and returns the
+ * problems of those that do not read, each keeping the value PALM has.
  */
 std::vector<std::string> readStoreValues(State& s) {
  const auto& store=*s.store;
@@ -200,12 +185,6 @@ std::vector<std::string> readStoreValues(State& s) {
  else if(selected=="2")s.inputMode=InputMode::GripTriggerHold;
  else if(selected=="3")s.inputMode=InputMode::Custom;
  else problems.push_back("PALM.toml [Controls] InputMode is not 1, 2 or 3; mode 1 is used");
- bool valid=true;
- for(unsigned hand=0;hand<2;++hand) {
-  valid=readAngle(store,pitchKeys[hand],s.aim.pitch[hand]) && valid;
-  valid=readAngle(store,yawKeys[hand],s.aim.yaw[hand]) && valid;
- }
- if(!valid)problems.push_back("PALM.toml [Pointer]: an angle that is not a number from -90 to 90 keeps its default");
  for(std::size_t i=0;i<kPlacementKeys.size();++i) {
   const auto& key=kPlacementKeys[i];
   if(!readNumber(store,"Wheel",key.key,key.minimum,key.maximum,placementValue(s.placement,i)))
@@ -218,16 +197,15 @@ std::vector<std::string> readStoreValues(State& s) {
  }
  // The file has what a Save wrote, so Mods Config's previews end.
  s.placementPreview={};s.facingPreview.reset();
- s.aimChanged=true;
  return problems;
 }
 }
 /**
- * Opens PALM.toml at path and applies its controls and pointer aim, returning the problems of the values that do not
+ * Opens PALM.toml at path and applies its controls and wheel placement, returning the problems of the values that do not
  * read. An empty path keeps the defaults in memory only (the desktop preview).
  */
 std::vector<std::string> initializeControls(const std::filesystem::path& path) {
- auto& s=state();std::scoped_lock lock(s.mutex);s.store.reset();s.controls={};s.inputMode=InputMode::StickClick;s.aim={};s.placement={};s.placementPreview={};s.facingPreview.reset();s.aimChanged=true;
+ auto& s=state();std::scoped_lock lock(s.mutex);s.store.reset();s.controls={};s.inputMode=InputMode::StickClick;s.placement={};s.placementPreview={};s.facingPreview.reset();
  if(path.empty())return {};
  try{s.store=openPalmSettings(path);}
  catch(const std::exception& error){return {std::format("Could not open {}: {}",path.filename().string(),error.what())};}
@@ -258,7 +236,6 @@ int logLevel(const settings::Store& store) {
  * The log level PALM.toml held at its last read; 2 (info) before initializeControls opened it.
  */
 int snapshotLogLevel(){auto& s=state();std::scoped_lock lock(s.mutex);return s.store?logLevel(*s.store):2;}
-PointerAim snapshotPointerAim(){auto& s=state();std::scoped_lock lock(s.mutex);return s.aim;}
 /**
  * Where the wheel opens: PALM.toml's [Wheel] values, with Mods Config's live previews over them.
  */
@@ -283,7 +260,6 @@ bool previewWheelPlacement(std::string_view key,std::optional<float> value) {
  }
  return false;
 }
-bool takePointerAimChange(){return state().aimChanged.exchange(false);}
 void setGestureIntegrationAvailable(bool available){state().gestures=available;}
 bool gestureIntegrationAvailable(){return state().gestures.load();}
 }

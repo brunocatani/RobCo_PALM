@@ -306,22 +306,8 @@ int main(){try {
  check(snapshotInputMode()==InputMode::Custom && snapshotControls()==loaded,"Custom did not use its kept binding");
  write(path,"[Controls]\nInputMode = 3\n");initializeControls(path);
  check(snapshotControls()==Controls{},"Custom without a binding did not use the default binding");
- check(snapshotPointerAim()==PointerAim{},"missing pointer keys did not use default calibration");
- check(std::fabs(nativePointerPitch(snapshotPointerAim().pitch[0])+45.f)<1e-4f && std::fabs(nativePointerPitch(snapshotPointerAim().pitch[1])+45.f)<1e-4f,"the default pitch did not apply over the forward baseline to both hands");
- check(nativePointerPitch(-90.f)==-160.f && nativePointerPitch(90.f)==20.f,"pitch correction range was clipped around the forward baseline");
- (void)takePointerAimChange();
- PointerAim aim;aim.pitch={-75,-68};aim.yaw={-2,4};
- write(path,"[Controls]\nInputMode = 3\n[Pointer]\nLeftPitchDegrees = -75.0\nRightPitchDegrees = -68.0\nLeftYawDegrees = -2.0\nRightYawDegrees = 4.0\n");
- check(initializeControls(path).empty() && takePointerAimChange(),"a saved pointer aim was not applied");
- check(snapshotPointerAim()==aim && snapshotControls()==Controls{},"per-hand calibration did not read independently of bindings");
- write(path,"[Pointer]\nLeftPitchDegrees = 'invalid'\nRightPitchDegrees = -68.0\n");
- (void)initializeControls(path); // The store reports a value of another type itself, as PALM loads.
- check(snapshotPointerAim().pitch[0]==PointerAim{}.pitch[0] && snapshotPointerAim().pitch[1]==aim.pitch[1],"invalid pointer angle did not use its default independently");
- write(path,"[Pointer]\nLeftPitchDegrees = 95.0\n");
- check(!initializeControls(path).empty(),"an out-of-range pointer angle was not reported");
- check(snapshotPointerAim().pitch[0]==PointerAim{}.pitch[0],"an out-of-range saved angle was used");
  std::filesystem::remove(path);initializeControls(path);
- check(snapshotInputMode()==InputMode::StickClick && snapshotControls()==Controls{} && snapshotPointerAim()==PointerAim{} && std::filesystem::exists(path),"first run did not create mode 1 and pointer defaults");
+ check(snapshotInputMode()==InputMode::StickClick && snapshotControls()==Controls{} && std::filesystem::exists(path),"first run did not create mode 1");
  write(path,"[Controls]\nInputMode = 99\n");initializeControls(path);
  check(snapshotInputMode()==InputMode::StickClick && snapshotControls()==Controls{},"invalid saved mode did not use default");
  // PALM.toml's old one-line binding becomes its table once.
@@ -332,16 +318,13 @@ int main(){try {
  write(path,"[Controls]\nInputMode = 3\nOpenMenu = \"sideways\"\n");initializeControls(path);
  check(snapshotControls()==Controls{},"an unreadable old OpenMenu line did not become the default");
  // Another editor's Save, as Mods Config's, is read again while PALM runs.
- (void)takePointerAimChange();
  check(snapshotLogLevel()==2,"the default log level is not info");
- write(path,"[Controls]\nInputMode = 3\nMode = \"hold\"\nOpenMenu = { hand = \"left\", type = \"hold\", button = \"grip\", duration = 0.5 }\n[Pointer]\nLeftPitchDegrees = -12.5\nRightYawDegrees = 4.0\n[Logging]\nLogLevel = 4\n");
+ write(path,"[Controls]\nInputMode = 3\nMode = \"hold\"\nOpenMenu = { hand = \"left\", type = \"hold\", button = \"grip\", duration = 0.5 }\n[Logging]\nLogLevel = 4\n");
  check(reloadControls().empty(),"a valid PALM.toml reported problems on reload");
  check(snapshotLogLevel()==4,"a reload did not read the log level");
  {
   InputMode reloadedMode{};const auto reloaded=snapshotControls(&reloadedMode);
   check(reloadedMode==InputMode::Custom && reloaded.mode==OpenMode::Hold && reloaded.binding.hand==Hand::Left && reloaded.binding.type==ActivationType::HoldDown,"a reload did not apply the saved controls");
-  const auto sameAngle=[](float a,float b){return std::fabs(a-b)<1e-4f;};
-  check(sameAngle(snapshotPointerAim().pitch[0],-12.5f) && sameAngle(snapshotPointerAim().yaw[1],4.f) && takePointerAimChange(),"a reload did not apply the saved pointer aim");
  }
  write(path,"[Controls]\nInputMode = 3\nOpenMenu = { hand = \"sideways\" }\n[Logging]\nLogLevel = 9\n");(void)reloadControls();
  check(snapshotControls().binding.hand==Hand::Left,"an unreadable binding replaced the controls on reload");

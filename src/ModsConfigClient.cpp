@@ -19,7 +19,7 @@ constexpr const char* kModName="RobCoPALM";
 
 /**
  * A Save wrote PALM.toml: PALM reads it again and sets its log level; the
- * runtime applies the controls and pointer aim at its next frame.
+ * runtime applies the controls at its next frame.
  */
 void onSaved(const Saved&) {
  const auto messages=reloadControls();

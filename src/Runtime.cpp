@@ -110,11 +110,6 @@ void publishGestureState() {
  shared.model.gestures.active=view.active;shared.model.gestures.availability=view.availability;
 }
 
-bool publishPointerAim() {
- const auto aim=snapshotPointerAim();rpsui::api::input::PointerAim request;
- for(unsigned side=0;side<2;++side){request.pitchDegrees[side]=nativePointerPitch(aim.pitch[side]);request.yawDegrees[side]=aim.yaw[side];}
- return state().inputApi && state().inputApi->setPointerAim && state().inputApi->setPointerAim(&request);
-}
 void clearSuppression() {
  auto& s=state();if(s.inputApi && s.inputToken){rpsui::api::input::Capture capture;(void)s.inputApi->capture(s.inputToken,&capture);}
 }
@@ -495,7 +490,6 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
  try {
   if(!frame)return;auto& s=state();
   serviceModsConfigRestore(frame->seconds);
-  if(takePointerAimChange() && !publishPointerAim())spdlog::error("PALM pointer aim update rejected by UI framework");
   InputMode inputMode;
   const auto controls=snapshotControls(&inputMode);
   const bool leftHanded=frame->leftHanded!=0;
@@ -747,9 +741,6 @@ bool startRuntime() {
  if(GetModuleHandleW(L"VirtualHolsters.dll") && !s.holsters)
   spdlog::warn("PALM Virtual Holsters zone guard disabled: loaded provider has no supported zone API; wheel input remains available");
  else spdlog::info("PALM Virtual Holsters zone guard: {}",s.holsters?"available":"provider absent");
- (void)takePointerAimChange();if(!publishPointerAim()) {
-  spdlog::error("PALM startup failed: RPS UI rejected pointer calibration");return false;
- }
  if(rockServices().connect()) {
   s.owner=rockServices().client.owner();
   if(rockServices().animation && rockServices().input)s.handGestures.initialize();
