@@ -75,9 +75,10 @@ struct RuntimeState {
  // again once the wheel has stayed closed for kRestoreDelay (restoreModsConfig, closedSince).
  std::atomic<double> openRequestedAt{0.};
  bool requestedOpen{};
- // Input callback only. Each hand's trigger last frame, and a trigger whose press closed the wheel off its
- // disc, kept from the game until it is released.
- std::array<bool,2> triggerDown{},triggerDrain{};
+ // Input callback only. Each hand's trigger last frame, held as down while the wheel is closed so the press
+ // that opened it never counts, and a trigger whose press closed the wheel off it, kept from the game until
+ // it is released.
+ std::array<bool,2> triggerDown{true,true},triggerDrain{};
  std::atomic_bool restoreModsConfig{false};
  double closedSince{};
 };
@@ -648,10 +649,10 @@ void RPSUI_CALL onFrame(const rpsui::api::input::Frame* frame,void*) noexcept {
   for(unsigned hand=0;hand<2;++hand) {
    const bool down=(frame->hands[hand].pressed&kTrigger)!=0;
    const bool rising=down && !s.triggerDown[hand];
-   s.triggerDown[hand]=down;
+   s.triggerDown[hand]=down || !(s.open.load() && s.gesture.open);
    if(!down)s.triggerDrain[hand]=false;
    if(rising && !outside && s.open.load() && s.gesture.open && edge==ControlEdge::None && !(masks.buttons[hand]&kTrigger) &&
-      frame->hands[hand].valid && !wheel::wheelUnderRay(frame->hands[hand])) {
+      frame->hands[hand].valid && !wheel::wheelUnderRay(hand?rpsui::api::framework::PhysicalHand::Right:rpsui::api::framework::PhysicalHand::Left)) {
     outside=Action{.cancelHovered=true,.hand=hand?PointerHand::Right:PointerHand::Left};
     s.triggerDrain[hand]=true;
    }

@@ -75,7 +75,7 @@ bool installPanel() {
  auto& p=panelState();std::scoped_lock lock(p.mutex);
  if(p.panel)return true;
  if(rpsui::api::acquire(rpsUiQuery(),p.api)!=rpsui::api::Result::Ok) {
-  spdlog::error("PALM requires RPS UI Framework 2.0");return false;
+  spdlog::error("PALM requires RPS UI Framework 2.1");return false;
  }
  rpsui::api::framework::ConsumerRegistration consumer;
  std::snprintf(consumer.consumerId,sizeof(consumer.consumerId),"robco.palm");
@@ -125,21 +125,11 @@ bool presentPanel(bool open,const rpsui::api::framework::PanelPose* pose) {
  p.lastPresentationResult=result;
  return result==rpsui::api::Result::Ok;
 }
-bool wheelUnderRay(const rpsui::api::input::HandInput& hand) {
+bool wheelUnderRay(rpsui::api::framework::PhysicalHand hand) {
  auto& p=panelState();std::scoped_lock lock(p.mutex);
- rpsui::api::framework::PanelState panel;
- if(!p.api || !p.panel || p.api->getPanelState(p.owner,p.panel,&panel)!=rpsui::api::Result::Ok || !panel.open)return true;
- const auto& pose=panel.pose;
- const auto dot=[](const float* a,const float* b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];};
- const float facing=dot(hand.forward,pose.front);
- if(!(std::fabs(facing)>1e-4f))return false;
- const float toCenter[3]{pose.center[0]-hand.position[0],pose.center[1]-hand.position[1],pose.center[2]-hand.position[2]};
- const float distance=dot(toCenter,pose.front)/facing;
- if(!std::isfinite(distance) || distance<0)return false;
- // From the wheel's centre to where the ray meets its plane, in the disc's half widths (CircularInput).
- float offset[3];for(unsigned i=0;i<3;++i)offset[i]=hand.position[i]+hand.forward[i]*distance-pose.center[i];
- const float x=dot(offset,pose.right)/(pose.physicalWidth*.5f),y=dot(offset,pose.up)/(pose.physicalHeight*.5f);
- return std::isfinite(x) && std::isfinite(y) && x*x+y*y<=1.f;
+ std::uint64_t pointed{};
+ if(!p.api || !p.panel || p.api->getPointedPanel(p.owner,hand,&pointed)!=rpsui::api::Result::Ok)return true;
+ return pointed==p.panel;
 }
 void pulseHand(rpsui::api::framework::PhysicalHand hand,float strength) {
  auto& p=panelState();std::scoped_lock lock(p.mutex);

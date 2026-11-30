@@ -20,6 +20,7 @@ Update RobCo PALM and RPS UI Framework together.
 - Config can be hidden from the ring, which frees a place for another section.
 - A trigger press beside the open wheel closes it, as a press beside a menu does. The
   press does not reach the game, and a trigger in PALM's binding stays the binding's.
+  The press that opened the wheel never closes it.
 - A log level for `RobCoPALM.log`.
 
 ### Changed
