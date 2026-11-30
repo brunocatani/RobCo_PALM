@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.2
 
 Update RobCo PALM and RPS UI Framework together.
 
