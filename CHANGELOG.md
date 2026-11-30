@@ -8,6 +8,8 @@ Update RobCo PALM and RPS UI Framework together.
 
 - Mods Config FO4 VR 1.1 or newer. It is the only place for PALM's settings: without it
   the wheel opens and has no Config.
+- With ROCK installed, PALM needs ROCK 1.0.4 or newer. With an older ROCK it runs
+  without ROCK's item handling, as it does without ROCK.
 
 ### Added
 
@@ -26,6 +28,9 @@ Update RobCo PALM and RPS UI Framework together.
 ### Changed
 
 - **Config** opens RobCo PALM's page in Mods Config FO4 VR.
+- Choosing a grenade on the wheel asks ROCK for it. With ROCK's Immersive Grenades
+  on it comes to your hand; with it off PALM equips it, as before. PALM no longer
+  reads ROCK's settings to decide.
 - `OpenMenu` in `PALM.toml` is a binding table, such as
   `{ hand = "right", type = "release", button = "thumbstick" }`; a one-line binding
   becomes that table at the first start.
@@ -42,22 +47,6 @@ Update RobCo PALM and RPS UI Framework together.
   that asks for the Developer interface is refused and named in `RobCoPALM.log`.
 - PALM's Wheel items and Wheel settings pages in RPS UI's menu, which RPS UI Framework no
   longer has. Its Spawner and Console are the mods VR Mod Explorer and VR Advanced Console.
-
-## 2.0.2
-
-### Requirements
-
-- With ROCK installed, PALM needs ROCK 1.0.4 or newer. With an older ROCK it runs
-  without ROCK's item handling, as it does without ROCK.
-
-### Changed
-
-- Choosing a grenade on the wheel asks ROCK for it. With ROCK's Immersive Grenades
-  on it comes to your hand; with it off PALM equips it, as before. PALM no longer
-  reads ROCK's settings to decide.
-- **Config** opens on PALM's Wheel items and Wheel settings, with the Spawner and the
-  Console. The other RPS mods' settings moved to each mod's page in Mods Config FO4 VR;
-  ROCK 1.0.4 keeps a ROCK tab there with its setup wizard.
 
 ## 2.0.1
 
