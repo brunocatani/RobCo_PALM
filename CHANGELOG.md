@@ -108,8 +108,7 @@ Update RobCo PALM and RPS UI Framework together.
 - Settings move to `PALM.toml` in `Mods_Config\RobCo_PALM\`, with each option's
   help above it. The first start carries your `PALM.ini` settings over and
   deletes the INI; nothing to do by hand.
-- The PAPER and SCISSORS pages edit their new TOML settings files. The page for
-  the original SCISSORS mod is gone.
+- The PAPER and SCISSORS pages edit their new TOML settings files.
 - Each stick click acts for its own hand: a bipod or an object placement on one
   hand no longer blocks PALM on the other.
 - **Config opens RPS UI's settings menu.** Every RPS mod's settings, the
