@@ -76,11 +76,11 @@ The preset deploys the DLL and PDB to `F4SE/Plugins`, and `data/` (PALM's Mods C
 
 ## Credits
 
-- **[L.H. Adonis](https://www.patreon.com/theartofdev)** for [Mods Config FO4 VR](https://www.nexusmods.com/fallout4/mods/110945), for the pull request that moved PALM's settings into it, and for his continued help.
 - [CommonLibF4VR](https://github.com/ArthurHub/CommonLibF4VR) and its contributors.
 - [F4VR-CommonFramework](https://github.com/ArthurHub/F4VR-CommonFramework) for the controller binding parser and value types.
 - [Omar Cornut](https://github.com/ocornut) and the [Dear ImGui](https://github.com/ocornut/imgui) contributors.
 - [Arthur](https://github.com/ArthurHub), [RollingRock](https://github.com/rollingrock), and the FRIK contributors for FRIK and its public hand-pose API.
+- [L.H. Adonis](https://github.com/ArthurHub) for [Mods Config FO4 VR](https://www.nexusmods.com/fallout4/mods/110945) and his contributions to PALM.
 
 ## License
 
