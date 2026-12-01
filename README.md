@@ -17,7 +17,7 @@ RobCo P.A.L.M. is a customisable wheel menu for Fallout 4 VR, with quick access 
 
 Fallout 4 VR, F4SEVR, RPS UI Framework, and [Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config) 1.1 or newer, where all of PALM's settings are.
 
-ROCK 1.0.4 or newer adds physical item handling; hand gestures also need FRIK 0.79.1 or newer with FRIK API 2.3.
+ROCK 1.0.4 or newer adds physical item handling; hand gestures also need FRIK 0.80.2 or newer.
 
 ## Using PALM
 
